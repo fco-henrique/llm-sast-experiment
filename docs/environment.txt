@@ -1,0 +1,17 @@
+﻿git version 2.45.2.windows.1
+Python 3.12.5
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+javac 17.0.21.1
+v22.20.0
+11.7.0
+1.187.0
+CodeQL command-line toolchain release 2.27.6.
+Copyright (C) 2019-2026 GitHub, Inc.
+Unpacked in: C:\tools\codeql
+   Analysis results depend critically on separately distributed query and
+   extractor modules. To list modules that are visible to the toolchain,
+   use 'codeql resolve packs' and 'codeql resolve languages'.
+codex-cli 0.172.0
+1.5.20

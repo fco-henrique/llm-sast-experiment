@@ -1,0 +1,94 @@
+
+{
+  "experiment_id": "llm-sast-java-v2",
+  "status": "preparation",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.12.5",
+    "java": "17.0.21.1",
+    "logical_processors": 12,
+    "ram_gb": 15.73
+  },
+  "dataset": {
+    "name": "OWASP Benchmark Java",
+    "version": "1.2",
+    "repository": "https://github.com/OWASP-Benchmark/BenchmarkJava",
+    "commit": "10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17",
+    "ground_truth": "expectedresults-1.2.csv",
+    "selection_seed": 20261129,
+    "cwes": [78, 79, 89],
+    "exclude_previous_cases": true,
+    "pilot": {
+      "positive_per_cwe": 1,
+      "negative_per_cwe": 1
+    },
+    "main": {
+      "positive_per_cwe": 10,
+      "negative_per_cwe": 10
+    }
+  },
+  "sast": {
+    "semgrep": {
+      "version": "1.187.0",
+      "jobs": 4,
+      "metrics": "off",
+      "rules": [
+        "config/semgrep/java.yml",
+        "config/semgrep/security-audit.yml"
+      ]
+    },
+    "codeql": {
+      "version": "2.27.6",
+      "query_pack": "codeql/java-queries@1.12.2",
+      "query_suite": "java-security-extended.qls",
+      "language": "java",
+      "build_mode": "none",
+      "threads": 4,
+      "ram_mb": 8192
+    }
+  },
+  "llm": {
+    "repetitions": 3,
+    "timeout_seconds": 180,
+    "concurrency": 1,
+    "execution_seed": 20261130,
+    "automatic_retries": false,
+    "external_tools_allowed": false,
+    "independent_sessions": true,
+    "verify_cli_version": true,
+    "gpt": {
+      "interface": "codex",
+      "cli_version": "0.172.0",
+      "requested_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    "gemini": {
+      "interface": "agy",
+      "cli_version": "1.5.20",
+      "requested_model": "gemini-4-hydrogen-medium",
+      "reasoning_effort": "medium"
+    }
+  },
+  "analysis": {
+    "primary_metric": "FPR",
+    "aggregation": "majority_vote",
+    "minimum_agreeing_votes": 2,
+    "metrics": [
+      "FPR",
+      "FNR",
+      "FDR",
+      "Precision",
+      "Recall",
+      "F1",
+      "Accuracy",
+      "Coverage",
+      "EffectiveDetection"
+    ],
+    "stability_analysis": true,
+    "sensitivity_analysis": true
+  },
+  "budget": {
+    "additional_cost_allowed": false,
+    "authentication": "existing_subscriptions"
+  }
+}

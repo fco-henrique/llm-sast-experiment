@@ -1,0 +1,26 @@
+@'
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Credenciais
+.env
+.env.*
+!.env.example
+
+# Ferramentas e arquivos temporários
+tools/
+databases/
+temp/
+.cache/
+
+# Benchmark original
+dataset/source/
+
+# IDE e sistema operacional
+.vscode/
+.idea/
+Thumbs.db
+'@ | Set-Content -Encoding utf8 .gitignore
