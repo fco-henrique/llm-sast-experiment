@@ -220,3 +220,17 @@ Para os casos dependentes de comandos de sistema, será considerado o ambiente L
 A recuperação do contexto será realizada antes da coleta experimental, sem utilizar os resultados das ferramentas como critério de inclusão, exclusão ou modificação das entradas.
 
 O gabarito oficial, os resultados anteriores e os identificadores internos de seleção não serão disponibilizados aos modelos.
+
+### Mapeamento das regras SAST
+
+O mapeamento entre as regras SAST e as categorias CWE será estabelecido previamente à coleta experimental, utilizando exclusivamente os metadados declarados pelas ferramentas.
+
+Para o Semgrep, serão consideradas regras aplicáveis à linguagem Java com associação explícita às categorias investigadas no campo metadata.cwe. Para o CodeQL, serão consideradas consultas pertencentes à suíte java-security-extended com associação explícita às categorias investigadas nas tags external/cwe.
+
+A análise principal incluirá todos os níveis de precisão e confiança das regras mapeadas. Adicionalmente, será realizada uma análise de sensibilidade do CodeQL, desconsiderando os alertas provenientes de consultas com precisão declarada como medium.
+
+Os alertas serão associados aos casos experimentais considerando o arquivo-alvo e a categoria CWE investigada. Múltiplos alertas pertinentes ao mesmo caso não representarão múltiplas classificações positivas.
+
+A ausência de alertas somente será interpretada como classificação negativa quando houver evidência de que o caso foi efetivamente analisado.
+
+O mapeamento será armazenado em config/rule_mapping.csv e versionado antes da execução experimental.

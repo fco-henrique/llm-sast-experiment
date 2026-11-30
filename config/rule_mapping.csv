@@ -1,0 +1,26 @@
+tool,rule_id,cwe,precision,confidence,included,reason,metadata_source
+codeql,java/command-line-injection,78,high,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-078/ExecTainted.ql
+codeql,java/concatenated-command-line,78,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-078/ExecUnescaped.ql
+codeql,java/exec-tainted-environment,78,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-078/ExecTaintedEnvironment.ql
+codeql,java/relative-path-command,78,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-078/ExecRelative.ql
+codeql,java/android/unsafe-android-webview-fetch,79,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-749/UnsafeAndroidAccess.ql
+codeql,java/android/websettings-javascript-enabled,79,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-079/AndroidWebViewSettingsEnabledJavaScript.ql
+codeql,java/android/webview-addjavascriptinterface,79,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-079/AndroidWebViewAddJavascriptInterface.ql
+codeql,java/xss,79,high,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-079/XSS.ql
+codeql,java/concatenated-sql-query,89,medium,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-089/SqlConcatenated.ql
+codeql,java/sql-injection,89,high,,true,Explicit CWE tag; resolved security-extended suite,Security/CWE/CWE-089/SqlTainted.ql
+semgrep,java.lang.security.audit.command-injection-formatted-runtime-call.command-injection-formatted-runtime-call,78,,LOW,true,Explicit metadata.cwe; Java language,config/semgrep/security-audit.yml
+semgrep,java.lang.security.audit.tainted-cmd-from-http-request.tainted-cmd-from-http-request,78,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml;config/semgrep/security-audit.yml
+semgrep,java.spring.security.injection.tainted-system-command.tainted-system-command,78,,HIGH,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.lang.security.audit.xss.no-direct-response-writer.no-direct-response-writer,79,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml;config/semgrep/security-audit.yml
+semgrep,java.lang.security.audit.xssrequestwrapper-is-insecure.xssrequestwrapper-is-insecure,79,,LOW,true,Explicit metadata.cwe; Java language,config/semgrep/security-audit.yml
+semgrep,java.lang.security.servletresponse-writer-xss.servletresponse-writer-xss,79,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml;config/semgrep/security-audit.yml
+semgrep,java.spring.security.injection.tainted-html-string.tainted-html-string,79,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.aws-lambda.security.tainted-sql-string.tainted-sql-string,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.aws-lambda.security.tainted-sqli.tainted-sqli,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.jboss.security.session_sqli.find-sql-string-concatenation,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.lang.security.audit.formatted-sql-string.formatted-sql-string,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml;config/semgrep/security-audit.yml
+semgrep,java.lang.security.audit.jdbc-sql-formatted-string.jdbc-sql-formatted-string,89,,LOW,true,Explicit metadata.cwe; Java language,config/semgrep/security-audit.yml
+semgrep,java.lang.security.audit.sqli.tainted-sql-from-http-request.tainted-sql-from-http-request,89,,HIGH,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml;config/semgrep/security-audit.yml
+semgrep,java.spring.security.audit.spring-sqli.spring-sqli,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
+semgrep,java.spring.security.injection.tainted-sql-string.tainted-sql-string,89,,MEDIUM,true,Explicit metadata.cwe; Java language,config/semgrep/java.yml
