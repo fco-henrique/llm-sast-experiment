@@ -1,0 +1,31 @@
+{
+  "case_id": "J004",
+  "cwe": 79,
+  "environment": {
+    "target_os": "Linux",
+    "java_target": 8,
+    "dependencies": {
+      "javax:javaee-api": "8.0.1",
+      "org.owasp.esapi:esapi": "2.7.0.0",
+      "commons-lang:commons-lang": "2.6",
+      "commons-codec:commons-codec": "1.23.0",
+      "commons-io:commons-io": "2.22.0",
+      "commons-dbcp:commons-dbcp": "1.4",
+      "org.springframework:spring-jdbc": "5.3.39",
+      "org.hibernate:hibernate-core": "3.6.10.Final",
+      "org.hibernate:hibernate-entitymanager": "3.6.10.Final",
+      "org.hsqldb:hsqldb": "2.7.4"
+    },
+    "runtime": {
+      "tomcat": "9.0.124",
+      "database": "HSQLDB"
+    }
+  },
+  "source": "/**\r\n * OWASP Benchmark Project v1.2\r\n *\r\n * <p>This file is part of the Open Web Application Security Project (OWASP) Benchmark Project. For\r\n * details, please see <a\r\n * href=\"https://owasp.org/www-project-benchmark/\">https://owasp.org/www-project-benchmark/</a>.\r\n *\r\n * <p>The OWASP Benchmark is free software: you can redistribute it and/or modify it under the terms\r\n * of the GNU General Public License as published by the Free Software Foundation, version 2.\r\n *\r\n * <p>The OWASP Benchmark is distributed in the hope that it will be useful, but WITHOUT ANY\r\n * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR\r\n * PURPOSE. See the GNU General Public License for more details.\r\n *\r\n * @author Nick Sanidas\r\n * @created 2015\r\n */\r\npackage org.owasp.benchmark.testcode;\r\n\r\nimport java.io.IOException;\r\nimport javax.servlet.ServletException;\r\nimport javax.servlet.annotation.WebServlet;\r\nimport javax.servlet.http.HttpServlet;\r\nimport javax.servlet.http.HttpServletRequest;\r\nimport javax.servlet.http.HttpServletResponse;\r\n\r\n@WebServlet(value = \"/xss-01/BenchmarkTest00880\")\r\npublic class BenchmarkTest00880 extends HttpServlet {\r\n\r\n    private static final long serialVersionUID = 1L;\r\n\r\n    @Override\r\n    public void doGet(HttpServletRequest request, HttpServletResponse response)\r\n            throws ServletException, IOException {\r\n        doPost(request, response);\r\n    }\r\n\r\n    @Override\r\n    public void doPost(HttpServletRequest request, HttpServletResponse response)\r\n            throws ServletException, IOException {\r\n        response.setContentType(\"text/html;charset=UTF-8\");\r\n\r\n        org.owasp.benchmark.helpers.SeparateClassRequest scr =\r\n                new org.owasp.benchmark.helpers.SeparateClassRequest(request);\r\n        String param = scr.getTheValue(\"BenchmarkTest00880\");\r\n\r\n        String bar = \"\";\r\n        if (param != null) {\r\n            bar =\r\n                    new String(\r\n                            org.apache.commons.codec.binary.Base64.decodeBase64(\r\n                                    org.apache.commons.codec.binary.Base64.encodeBase64(\r\n                                            param.getBytes())));\r\n        }\r\n\r\n        response.setHeader(\"X-XSS-Protection\", \"0\");\r\n        response.getWriter().print(bar.toCharArray());\r\n    }\r\n}\r\n",
+  "context": [
+    {
+      "file": "src/main/java/org/owasp/benchmark/helpers/SeparateClassRequest.java",
+      "content": "/**\r\n * OWASP Benchmark Project\r\n *\r\n * <p>This file is part of the Open Web Application Security Project (OWASP) Benchmark Project For\r\n * details, please see <a\r\n * href=\"https://owasp.org/www-project-benchmark/\">https://owasp.org/www-project-benchmark/</a>.\r\n *\r\n * <p>The OWASP Benchmark is free software: you can redistribute it and/or modify it under the terms\r\n * of the GNU General Public License as published by the Free Software Foundation, version 2.\r\n *\r\n * <p>The OWASP Benchmark is distributed in the hope that it will be useful, but WITHOUT ANY\r\n * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR\r\n * PURPOSE. See the GNU General Public License for more details\r\n *\r\n * @author Dave Wichers\r\n * @created 2015\r\n */\r\npackage org.owasp.benchmark.helpers;\r\n\r\nimport javax.servlet.http.Cookie;\r\nimport javax.servlet.http.HttpServletRequest;\r\n\r\npublic class SeparateClassRequest {\r\n    private HttpServletRequest request;\r\n\r\n    public SeparateClassRequest(HttpServletRequest request) {\r\n        this.request = request;\r\n    }\r\n\r\n    public String getTheParameter(String p) {\r\n        return request.getParameter(p);\r\n    }\r\n\r\n    public String getTheCookie(String c) {\r\n        Cookie[] cookies = request.getCookies();\r\n\r\n        String value = \"\";\r\n\r\n        if (cookies != null) {\r\n            for (Cookie cookie : cookies) {\r\n                if (cookie.getName().equals(c)) {\r\n                    value = cookie.getValue();\r\n                    break;\r\n                }\r\n            }\r\n        }\r\n\r\n        return value;\r\n    }\r\n\r\n                                      \r\n    public String getTheValue(String p) {\r\n        return \"bar\";\r\n    }\r\n}\r\n"
+    }
+  ]
+}

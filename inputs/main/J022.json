@@ -1,0 +1,26 @@
+{
+  "case_id": "J022",
+  "cwe": 79,
+  "environment": {
+    "target_os": "Linux",
+    "java_target": 8,
+    "dependencies": {
+      "javax:javaee-api": "8.0.1",
+      "org.owasp.esapi:esapi": "2.7.0.0",
+      "commons-lang:commons-lang": "2.6",
+      "commons-codec:commons-codec": "1.23.0",
+      "commons-io:commons-io": "2.22.0",
+      "commons-dbcp:commons-dbcp": "1.4",
+      "org.springframework:spring-jdbc": "5.3.39",
+      "org.hibernate:hibernate-core": "3.6.10.Final",
+      "org.hibernate:hibernate-entitymanager": "3.6.10.Final",
+      "org.hsqldb:hsqldb": "2.7.4"
+    },
+    "runtime": {
+      "tomcat": "9.0.124",
+      "database": "HSQLDB"
+    }
+  },
+  "source": "/**\r\n * OWASP Benchmark Project v1.2\r\n *\r\n * <p>This file is part of the Open Web Application Security Project (OWASP) Benchmark Project. For\r\n * details, please see <a\r\n * href=\"https://owasp.org/www-project-benchmark/\">https://owasp.org/www-project-benchmark/</a>.\r\n *\r\n * <p>The OWASP Benchmark is free software: you can redistribute it and/or modify it under the terms\r\n * of the GNU General Public License as published by the Free Software Foundation, version 2.\r\n *\r\n * <p>The OWASP Benchmark is distributed in the hope that it will be useful, but WITHOUT ANY\r\n * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR\r\n * PURPOSE. See the GNU General Public License for more details.\r\n *\r\n * @author Nick Sanidas\r\n * @created 2015\r\n */\r\npackage org.owasp.benchmark.testcode;\r\n\r\nimport java.io.IOException;\r\nimport javax.servlet.ServletException;\r\nimport javax.servlet.annotation.WebServlet;\r\nimport javax.servlet.http.HttpServlet;\r\nimport javax.servlet.http.HttpServletRequest;\r\nimport javax.servlet.http.HttpServletResponse;\r\n\r\n@WebServlet(value = \"/xss-03/BenchmarkTest01921\")\r\npublic class BenchmarkTest01921 extends HttpServlet {\r\n\r\n    private static final long serialVersionUID = 1L;\r\n\r\n    @Override\r\n    public void doGet(HttpServletRequest request, HttpServletResponse response)\r\n            throws ServletException, IOException {\r\n        doPost(request, response);\r\n    }\r\n\r\n    @Override\r\n    public void doPost(HttpServletRequest request, HttpServletResponse response)\r\n            throws ServletException, IOException {\r\n        response.setContentType(\"text/html;charset=UTF-8\");\r\n\r\n        String param = \"\";\r\n        if (request.getHeader(\"Referer\") != null) {\r\n            param = request.getHeader(\"Referer\");\r\n        }\r\n\r\n        // URL Decode the header value since req.getHeader() doesn't. Unlike req.getParameter().\r\n        param = java.net.URLDecoder.decode(param, \"UTF-8\");\r\n\r\n        String bar = doSomething(request, param);\r\n\r\n        response.setHeader(\"X-XSS-Protection\", \"0\");\r\n        Object[] obj = {bar, \"b\"};\r\n        response.getWriter().printf(\"Formatted like: %1$s and %2$s.\", obj);\r\n    } // end doPost\r\n\r\n    private static String doSomething(HttpServletRequest request, String param)\r\n            throws ServletException, IOException {\r\n\r\n        String bar;\r\n        String guess = \"ABC\";\r\n        char switchTarget = guess.charAt(2);\r\n\r\n        // Simple case statement that assigns param to bar on conditions 'A', 'C', or 'D'\r\n        switch (switchTarget) {\r\n            case 'A':\r\n                bar = param;\r\n                break;\r\n            case 'B':\r\n                bar = \"bobs_your_uncle\";\r\n                break;\r\n            case 'C':\r\n            case 'D':\r\n                bar = param;\r\n                break;\r\n            default:\r\n                bar = \"bobs_your_uncle\";\r\n                break;\r\n        }\r\n\r\n        return bar;\r\n    }\r\n}\r\n",
+  "context": []
+}

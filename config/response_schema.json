@@ -1,0 +1,34 @@
+
+{
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "cwe": {
+      "type": "integer"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "vulnerable",
+        "not_vulnerable",
+        "inconclusive"
+      ]
+    },
+    "location": {
+      "type": "string"
+    },
+    "justification": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "cwe",
+    "verdict",
+    "location",
+    "justification"
+  ],
+  "additionalProperties": false
+}

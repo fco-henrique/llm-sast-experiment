@@ -1,0 +1,7 @@
+{
+  "seed": 20261129,
+  "algorithm": "Python random.Random shuffle; CWE ascending, label 0 then 1; source_id sorted before shuffle; globally unique normalized family for initial shortlist",
+  "python": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+  "inventory_sha256": "ac8903dabd7ee88a1d4dfa5f9ab457901742a467da4b7622d81b12aae653264e",
+  "commit": "10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17"
+}

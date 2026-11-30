@@ -1,0 +1,23 @@
+
+{
+  "source": "OWASP Benchmark Java pom.xml",
+  "java_target": 8,
+  "analysis_jdk": "17.0.21.1",
+  "target_os": "Linux",
+  "dependencies": {
+    "javax:javaee-api": "8.0.1",
+    "org.owasp.esapi:esapi": "2.7.0.0",
+    "commons-lang:commons-lang": "2.6",
+    "commons-codec:commons-codec": "1.23.0",
+    "commons-io:commons-io": "2.22.0",
+    "commons-dbcp:commons-dbcp": "1.4",
+    "org.springframework:spring-jdbc": "5.3.39",
+    "org.hibernate:hibernate-core": "3.6.10.Final",
+    "org.hibernate:hibernate-entitymanager": "3.6.10.Final",
+    "org.hsqldb:hsqldb": "2.7.4"
+  },
+  "runtime": {
+    "tomcat": "9.0.124",
+    "database": "HSQLDB"
+  }
+}

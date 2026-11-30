@@ -49,3 +49,22 @@ Pendente.
 ## 7. Execução definitiva
 
 Pendente.
+
+## 8. Consolidação do dataset
+
+- Candidatos iniciais: 1.210.
+- Casos anteriores excluídos: 36.
+- Candidatos restantes: 1.174.
+- Semente de seleção: 20261129.
+- Casos piloto: 6.
+- Casos definitivos: 60.
+- Famílias identificadas distintas na amostra: 66.
+- Casos substituídos: 0.
+- Revisão técnica individual: realizada com assistência de IA.
+- Aprovação final: realizada pelo pesquisador.
+- Manifesto e gabarito: 66 registros cada.
+- Entradas experimentais: 6 piloto e 60 definitivas.
+
+A consolidação foi executada com sucesso. A identificação de famílias e a anonimização dos códigos possuem limitações documentadas no protocolo.
+
+A seleção foi concluída antes da execução dos instrumentos experimentais sobre a nova amostra.

@@ -1,6 +1,6 @@
-﻿Usage of agy:
-  --add-dir                       Add a directory to the workspace (repeatable) (default [])
-  --agent                         Agent for the current CLI session
+﻿Usage of agy.exe:                                                                                                 
+  --add-dir                       Add a directory to the workspace (repeatable) (default [])                      
+  --agent                         Agent for the current CLI session                                               
   -c                              Short alias for --continue
   --continue                      Continue the most recent conversation
   --conversation                  Resume a previous conversation by ID

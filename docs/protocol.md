@@ -66,6 +66,18 @@ Fixar versões CLI, modelo solicitado, parâmetros disponíveis e configuração
 
 Sessão nova para cada caso/modelo/rodada; diretório temporário fora do repositório, contendo somente o contexto permitido; sem acesso ao gabarito ou resultados. Configurar restrições de leitura/escrita/execução, web, MCP e demais ferramentas, sem desligar proteções do CLI. Verificar por canários de acesso a arquivo sintético inofensivo, comando inofensivo e ferramenta externa; testar também o detector de eventos com registros sintéticos positivos e negativos. Não usar nomes de casos experimentais em canários. A rede necessária ao provedor não implica acesso web autorizado. Confirmar nos eventos brutos cada consulta definitiva. Se não for possível bloquear ou auditar adequadamente uma capacidade externa, interromper preflight; qualquer alternativa de monitoramento sem bloqueio requer aprovação explícita e registro antes do congelamento. Não declarar isolamento absoluto. Preservar configuração efetiva, comandos, logs e limitações, sem publicar segredos.
 
+### 4.4 Controle de isolamento das LLMs
+
+As consultas serão realizadas individualmente, em sessões distintas e diretórios temporários externos ao repositório experimental, utilizando configurações restritivas de acesso a ferramentas.
+
+Os testes canários demonstraram que as interfaces CLI utilizadas não garantem o bloqueio integral de ferramentas externas, particularmente aquelas destinadas à pesquisa web.
+
+Como controle metodológico complementar, todos os eventos produzidos durante as consultas serão armazenados e inspecionados automaticamente. Consultas que apresentarem tentativas ou chamadas de ferramentas externas serão classificadas como inválidas por contaminação experimental, independentemente do sucesso da operação.
+
+As consultas invalidadas serão preservadas nos dados brutos, sem substituição ou repetição automática, e consideradas nas métricas de cobertura e nas análises de sensibilidade.
+
+A ausência de chamadas externas nos registros será interpretada como ausência de contaminação observável, não como garantia de isolamento absoluto.
+
 ## 5. Piloto e congelamento
 
 Piloto: seis casos separados, 36 consultas LLM e 12 classificações SAST. Verificar execução SAST, diagnósticos e normalização, integridade de prompts, resposta e logs, separação de sessões, política de contexto, regras de mapeamento, comportamento de canários e capacidade do pipeline de reproduzir métricas em testes sintéticos.
@@ -169,3 +181,42 @@ Encerramento: verificar 66 casos e hashes, registros previstos e estados, reproc
 Confirmar Python, Git, Java quando necessário, Semgrep CE nativo, CodeQL win64, Codex CLI e Antigravity CLI, versões observadas, autenticação sem cobrança adicional, RAM/armazenamento, licenças e condições de uso, suporte a execução não interativa e telemetria. Os modelos solicitados e as versões finais serão escolhidos antes do piloto e congelados após a validação, não presumidos a partir da execução anterior. Se Windows nativo não funcionar para algum componente, documentar o impedimento e solicitar aprovação antes de adotar alternativa; não criar dois projetos.
 
 Referências operacionais: https://semgrep.dev/products/community-edition/ ; https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/scan-from-the-command-line/set-up-codeql-cli . Base metodológica interna: protocolo anterior v2 e relatório de consolidação Etapa 8, preservados no arquivo histórico da pesquisa.
+
+### Identificação de famílias e seleção dos casos
+
+A identificação de famílias será realizada por meio de hashes SHA-256 dos códigos originais e de suas representações normalizadas. A normalização desconsidera comentários, espaços e identificadores específicos dos casos gerados pelo benchmark, preservando os demais elementos do código.
+
+Será selecionado, no máximo, um representante de cada família identificada, considerando conjuntamente as amostras piloto e definitiva.
+
+A triagem automatizada será complementada pela revisão manual dos casos reservados, verificando a disponibilidade do contexto auxiliar necessário à análise. Caso um candidato não satisfaça os critérios de elegibilidade, será utilizado o próximo candidato da ordem aleatória previamente estabelecida no mesmo estrato.
+
+O método de identificação de famílias não garante a detecção de todas as similaridades semânticas existentes entre os códigos.
+
+## Triagem inicial do dataset
+
+- Casos disponíveis no benchmark: 2.740.
+- Candidatos pertencentes aos CWEs selecionados: 1.210.
+- Casos anteriores excluídos: 36.
+- Candidatos restantes: 1.174.
+- Famílias normalizadas distintas entre os candidatos restantes: 1.173.
+- Exclusões adicionais por duplicidade com casos anteriores: 0.
+- Sorteio: ainda não realizado.
+- Elegibilidade relativa ao contexto auxiliar: pendente.
+
+Artefatos gerados:
+- dataset/selection_log.csv
+- dataset/excluded_cases.csv
+
+A triagem inicial confirmou a disponibilidade de candidatos suficientes em todos os estratos, antes da revisão de contexto.
+
+### Contexto auxiliar e ambiente semântico
+
+As versões das bibliotecas utilizadas pelos casos experimentais serão extraídas do arquivo pom.xml da revisão fixada do benchmark.
+
+As entradas fornecidas às LLMs incluirão o código-fonte integral do caso, as dependências locais relevantes, as configurações necessárias à interpretação do comportamento e as versões das bibliotecas pertinentes.
+
+Para os casos dependentes de comandos de sistema, será considerado o ambiente Linux como referência semântica, independentemente do sistema operacional utilizado para executar as ferramentas de análise.
+
+A recuperação do contexto será realizada antes da coleta experimental, sem utilizar os resultados das ferramentas como critério de inclusão, exclusão ou modificação das entradas.
+
+O gabarito oficial, os resultados anteriores e os identificadores internos de seleção não serão disponibilizados aos modelos.
