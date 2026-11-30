@@ -1,4 +1,5 @@
-import importlib.util, json, unittest, zipfile, os
+import importlib.util, json, unittest, zipfile, os, tempfile
+from unittest.mock import patch
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]/'scripts/03_run_llm.py'
 if not p.exists(): p=Path(__file__).with_name('03_run_llm.py')
@@ -51,5 +52,46 @@ class TestLLM(unittest.TestCase):
                 self.assertFalse(d['unknown'])
                 successes+=1
         self.assertEqual(successes,1)
+    def test_recovery_never_requeues_reserved_job(self):
+        jobs=[dict(case_id='J001',round=i,provider='gpt') for i in (1,2,3)]
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            m.job_folder(base,jobs[0]).mkdir()
+            m.dump(m.job_folder(base,jobs[0])/'result.json',dict(jobs[0],status='valid',session='s1',verdict='vulnerable'))
+            m.job_folder(base,jobs[1]).mkdir()
+            with self.assertRaises(ValueError): m.checkpoint(base,jobs)
+            records,pending=m.checkpoint(base,jobs,recover=True)
+            self.assertEqual([r['status'] for r in records],['valid','interrupted'])
+            self.assertEqual(pending,[jobs[2]])
+            self.assertEqual(m.read(base/'pending.json'),[dict(jobs[2],status='not_executed')])
+            self.assertEqual(m.checkpoint(base,jobs)[1],[jobs[2]])
+    def test_duplicate_session_across_resume(self):
+        jobs=[dict(case_id='J001',round=i,provider='gemini') for i in (1,2)]
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            for j in jobs:
+                folder=m.job_folder(base,j); folder.mkdir()
+                m.dump(folder/'result.json',dict(j,status='valid',session='same',verdict='vulnerable'))
+            records,pending=m.checkpoint(base,jobs)
+            self.assertEqual([r['status'] for r in records],['valid','invalid_log'])
+            self.assertFalse(pending)
+            self.assertIsNone(records[1]['verdict'])
+    def test_freeze_rejects_wrong_head_and_dirty_tree(self):
+        commit='a'*40
+        with patch.object(m,'git',return_value='b'*40):
+            with self.assertRaises(ValueError): m.frozen_snapshot(commit,{})
+        with patch.object(m,'git',side_effect=[commit,' M config/prompt.txt']):
+            with self.assertRaises(ValueError): m.frozen_snapshot(commit,{})
+    def test_result_job_mismatch(self):
+        job=dict(case_id='J001',round=1,provider='gpt')
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp); folder=m.job_folder(base,job); folder.mkdir()
+            m.dump(folder/'result.json',dict(job,round=2,status='valid'))
+            with self.assertRaises(ValueError): m.checkpoint(base,[job])
+    def test_atomic_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'state.json'; m.dump(path,{'v':1}); m.dump(path,{'v':2})
+            self.assertEqual(m.read(path),{'v':2})
+            self.assertFalse(path.with_name('state.json.tmp').exists())
 if __name__=='__main__': unittest.main()
 

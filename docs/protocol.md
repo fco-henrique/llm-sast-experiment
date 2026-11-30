@@ -234,3 +234,15 @@ Os alertas serão associados aos casos experimentais considerando o arquivo-alvo
 A ausência de alertas somente será interpretada como classificação negativa quando houver evidência de que o caso foi efetivamente analisado.
 
 O mapeamento será armazenado em config/rule_mapping.csv e versionado antes da execução experimental.
+
+### Controle de interrupções e continuidade experimental
+
+A execução definitiva estará vinculada a um commit Git congelado, com verificação da integridade dos instrumentos e das entradas experimentais.
+
+Os resultados serão armazenados incrementalmente, preservando os registros individuais das consultas e seus respectivos eventos brutos.
+
+Em caso de interrupção, a continuidade será permitida exclusivamente para consultas ainda não iniciadas. Consultas iniciadas sem resultado conclusivo serão registradas como interrompidas e não serão repetidas, mesmo quando não for possível confirmar seu envio ao provedor.
+
+Falhas operacionais, respostas inválidas, contaminações e consultas não executadas serão preservadas como ocorrências distintas e consideradas nas análises de cobertura e sensibilidade.
+
+Não serão permitidas alterações metodológicas, substituições de modelos, modificações de prompts ou retentativas automáticas durante a coleta definitiva.

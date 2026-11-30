@@ -24,3 +24,17 @@ dataset/source/
 .idea/
 Thumbs.db
 '@ | Set-Content -Encoding utf8 .gitignore
+
+# Experimental raw artifacts
+/raw/
+
+# Exported validation artifacts
+/canary-tests.zip
+/canary-validation.zip
+/dataset-extra-context.zip
+/dataset-review.zip
+/llm-pilot-validation.zip
+/sast-pilot-validation.zip
+/transport-test.zip
+/transport-test-v2.zip
+/transport-test-v3.zip

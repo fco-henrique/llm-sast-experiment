@@ -4,7 +4,12 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 def read(p): return json.loads(p.read_text(encoding='utf-8-sig'))
-def dump(p,x): p.write_text(json.dumps(x,ensure_ascii=False,indent=2),encoding='utf-8')
+def dump(p,x):
+    tmp=p.with_name(p.name+'.tmp')
+    with tmp.open('w',encoding='utf-8',newline='\n') as f:
+        json.dump(x,f,ensure_ascii=False,indent=2)
+        f.flush(); os.fsync(f.fileno())
+    os.replace(tmp,p)
 def sha(b): return hashlib.sha256(b).hexdigest()
 def events(b):
     s=b.decode('utf-16' if b.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig')
@@ -111,17 +116,21 @@ def run_one(job,cfg,template,schema,settings,cases,base,commands,env):
             args,stdin=gemini_transport(commands[provider],model,pc['reasoning_effort'],local,cfg['timeout_seconds'],prompt)
         dump(folder/'command.json',args)
         (folder/'stdin.bin').write_bytes(stdin)
-        try:
-            proc=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-            try: out,err=proc.communicate(stdin,timeout=cfg['timeout_seconds'])
-            except subprocess.TimeoutExpired:
-                timed=True
-                if os.name=='nt': subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True,timeout=15)
-                else: proc.kill()
-                out,err=proc.communicate(timeout=15)
-            code=proc.returncode
-        except OSError as ex: err=str(ex).encode()
-        (folder/'execution.jsonl').write_bytes(out); (folder/'stderr.log').write_bytes(err)
+        # Stream raw output to disk, including partial events if the parent is interrupted.
+        with (folder/'execution.jsonl').open('wb') as stdout, (folder/'stderr.log').open('wb') as stderr:
+            try:
+                proc=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE,stdout=stdout,stderr=stderr)
+                try: proc.communicate(stdin,timeout=cfg['timeout_seconds'])
+                except subprocess.TimeoutExpired:
+                    timed=True
+                    if os.name=='nt': subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True,timeout=15)
+                    else: proc.kill()
+                    proc.communicate(timeout=15)
+                code=proc.returncode
+            except OSError as ex:
+                if 'proc' in locals() and proc.poll() is None: raise
+                stderr.write(str(ex).encode())
+        out=(folder/'execution.jsonl').read_bytes()
         final=None
         if (local/'response.json').exists():
             shutil.copyfile(local/'response.json',folder/'response.json')
@@ -136,15 +145,117 @@ def run_one(job,cfg,template,schema,settings,cases,base,commands,env):
         meta.update(result,exit_code=code,timed_out=timed,duration_seconds=time.monotonic()-start,finished_at=datetime.now(timezone.utc).isoformat()); dump(folder/'result.json',meta)
     return meta
 
+def git(*args):
+    return subprocess.check_output(['git',*args],cwd=ROOT,stderr=subprocess.STDOUT).decode('utf-8').strip()
+
+def frozen_snapshot(commit,cases):
+    if not re.fullmatch(r'[0-9a-f]{40}',commit or '') or git('rev-parse','HEAD')!=commit:
+        raise ValueError('Exact frozen Git HEAD required')
+    if git('status','--porcelain','--untracked-files=no'):
+        raise ValueError('Tracked experiment files modified')
+    rels=['config/experiment.json','config/prompt.txt','config/response_schema.json',
+          'config/agy-settings.json','dataset/manifest.csv','scripts/03_run_llm.py',
+          'scripts/02_run_sast.py','tests/test_llm.py','tests/test_sast.py',
+          'docs/protocol.md','docs/execution.md']
+    rels += ['inputs/main/'+cid+'.json' for cid in sorted(cases)]
+    git('ls-files','--error-unmatch','--',*rels)
+    return {rel:sha((ROOT/rel).read_bytes()) for rel in rels}
+
+def job_folder(batch,job):
+    return batch/f"{job['case_id']}-{job['round']}-{job['provider']}"
+
+def collect_records(batch,schedule,recover=False):
+    records=[]; seen=set(); pending=[]
+    for job in schedule:
+        folder=job_folder(batch,job)
+        if not folder.exists():
+            pending.append(job); continue
+        f=folder/'result.json'
+        if not f.is_file():
+            if not recover: raise ValueError('Started job without final result: '+folder.name)
+            # A directory is an irreversible reservation; never resend even if launch is uncertain.
+            meta=dict(job,status='interrupted',verdict=None,session=None,
+                      reason='Reserved before interruption; actual dispatch uncertain; no retry')
+            if (folder/'started.json').is_file():
+                try: meta={**read(folder/'started.json'),**meta}
+                except (ValueError,OSError): pass
+            dump(f,meta)
+        meta=read(f)
+        if any(meta.get(k)!=v for k,v in job.items()): raise ValueError('Result/job mismatch: '+folder.name)
+        session=meta.get('session'); key=(job['provider'],session)
+        if session and key in seen:
+            meta.update(status='invalid_log',verdict=None,duplicate_session=True); dump(f,meta)
+        if session: seen.add(key)
+        records.append(meta)
+    return records,pending
+
+def checkpoint(batch,schedule,recover=False):
+    records,pending=collect_records(batch,schedule,recover)
+    dump(batch/'results.json',records)
+    dump(batch/'pending.json',[dict(j,status='not_executed') for j in pending])
+    dump(batch/'progress.json',{'planned':len(schedule),'recorded':len(records),
+         'pending':len(pending),'completed':not pending})
+    return records,pending
+
+def run_main(a,cfg,t,s,g,cases,schedule,cmds,env,snapshot):
+    base=ROOT/'raw/main/llm'; base.mkdir(parents=True,exist_ok=True)
+    lock=base/'.collection-lock'
+    try: lock.mkdir()
+    except FileExistsError: raise SystemExit('Collection locked. Verify no executor/CLI is running before manual lock recovery.')
+    try:
+        dump(lock/'owner.json',{'pid':os.getpid(),'started_at':datetime.now(timezone.utc).isoformat()})
+        batches=[x for x in base.iterdir() if x!=lock]
+        if a.resume:
+            if len(batches)!=1 or not batches[0].is_dir() or batches[0].name!=a.resume:
+                raise ValueError('Resume requires exact existing unique batch ID')
+            batch=batches[0]
+            if read(batch/'freeze.json')!={'commit':a.freeze_commit,'hashes':snapshot} or read(batch/'schedule.json')!=schedule or read(batch/'configuration.json')!=cfg:
+                raise ValueError('Frozen inputs or schedule differ from original batch')
+        else:
+            if batches: raise ValueError('Main artifacts already exist; use explicit resume, never start a new batch')
+            batch=base/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'); batch.mkdir()
+            dump(batch/'freeze.json',{'commit':a.freeze_commit,'hashes':snapshot})
+            dump(batch/'schedule.json',schedule); dump(batch/'configuration.json',cfg)
+            for f in (s,g,ROOT/'config/prompt.txt',ROOT/'dataset/manifest.csv'):
+                shutil.copyfile(f,batch/f.name)
+        print('Artifacts:',batch,flush=True)
+        records,pending=checkpoint(batch,schedule,recover=bool(a.resume))
+        for job in pending:
+            if frozen_snapshot(a.freeze_commit,cases)!=snapshot: raise ValueError('Frozen files changed')
+            i=schedule.index(job)+1
+            print(f'[{i}/{len(schedule)}] {job["provider"]} {job["case_id"]} round {job["round"]}',flush=True)
+            try:
+                meta=run_one(job,cfg,t,s,g,cases,batch,cmds,env)
+            except (Exception,KeyboardInterrupt) as exc:
+                dump(batch/'interruption.json',{'job':job,'error':str(exc),'at':datetime.now(timezone.utc).isoformat()})
+                # Do not mark the reserved job complete until explicit resume, after process review.
+                raise
+            records,_=checkpoint(batch,schedule)
+            meta=next(r for r in records if all(r.get(k)==v for k,v in job.items()))
+            if meta['status'] in ('timeout','execution_error','model_mismatch','invalid_log'):
+                print('Main stopped for operational review:',meta['status'],flush=True); break
+        if frozen_snapshot(a.freeze_commit,cases)!=snapshot: raise ValueError('Frozen files changed during collection')
+        records,pending=checkpoint(batch,schedule)
+        print('Recorded:',len(records),'Pending:',len(pending))
+        print('Artifacts:',batch)
+    finally:
+        # Keep the lock on abnormal termination where a child process might survive.
+        import sys
+        if sys.exc_info()[0] is None: shutil.rmtree(lock)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--phase',choices=['pilot','main'],default='pilot')
     p.add_argument('--preflight',action='store_true')
     p.add_argument('--run-pilot',action='store_true')
+    p.add_argument('--run-main',action='store_true')
+    p.add_argument('--freeze-commit')
+    p.add_argument('--resume',metavar='BATCH_ID')
     a=p.parse_args()
-    if a.preflight and a.run_pilot: p.error('Choose one mode')
-    if not a.preflight and (not a.run_pilot or a.phase!='pilot'):
-        p.error('Only explicit pilot collection is enabled; main remains locked')
+    if sum((a.preflight,a.run_pilot,a.run_main))!=1: p.error('Choose one mode')
+    if a.run_pilot and a.phase!='pilot': p.error('Pilot mode requires pilot phase')
+    if a.run_main and (a.phase!='main' or not a.freeze_commit): p.error('Main requires --phase main and --freeze-commit')
+    if a.resume and not a.run_main: p.error('Resume requires --run-main')
     cfg,t,s,g,cases,schedule=prepare(a.phase)
     env=env_clean()
     cmds={k:executable(cfg[k]['interface']) for k in ('gpt','gemini')}
@@ -152,9 +263,12 @@ def main():
     print('Cases:',len(cases),'planned queries:',len(schedule))
     lengths=[len(gemini_transport(['agy'],cfg['gemini']['requested_model'],cfg['gemini']['reasoning_effort'],Path('.'),cfg['timeout_seconds'],t.replace('{{CASE_JSON}}',json.dumps(c,ensure_ascii=False,indent=2)))[1]) for c in cases.values()]
     print('Largest Gemini NDJSON payload:',max(lengths),'bytes')
+    snapshot=frozen_snapshot(a.freeze_commit,cases) if a.phase=='main' and a.freeze_commit else None
     if a.preflight:
         print('Preflight finished; no queries sent. NDJSON contract validated by synthetic canary.')
         return
+    if a.run_main:
+        run_main(a,cfg,t,s,g,cases,schedule,cmds,env,snapshot); return
     base=ROOT/'raw/pilot/llm'
     base.mkdir(parents=True,exist_ok=True)
     # Refuse new collections if an earlier batch exists; no implicit reruns.

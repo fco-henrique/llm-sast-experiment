@@ -90,3 +90,58 @@ Foram realizadas três tentativas sintéticas de validação do transporte pelo 
 O executor LLM foi atualizado para utilizar o protocolo NDJSON. Foram acrescentados dois testes de regressão, totalizando nove testes aprovados no ambiente de desenvolvimento.
 
 Nenhum caso experimental foi utilizado nessa validação.
+
+## 11. Conclusão da implementação dos instrumentos
+
+- Mapeamento prévio das regras SAST: 25 associações entre regras e CWEs.
+- Configuração Semgrep: 259 regras validadas, sem erros.
+- Preflight SAST: aprovado.
+- Preflight LLM piloto: aprovado.
+- Preflight LLM definitivo: aprovado.
+- Testes unitários LLM: 9 aprovados.
+- Transporte NDJSON: validado com entrada sintética de 117.741 bytes.
+- Maior payload NDJSON do piloto: 88.679 bytes.
+- Maior payload NDJSON definitivo: 95.250 bytes.
+- Detector de contaminação: validado sobre os registros canários disponíveis.
+
+A implementação foi concluída antes da coleta experimental. A validação integrada dos instrumentos será realizada durante o piloto.
+
+### 12. Execução e validação do piloto SAST
+
+- Identificador da execução: `20261130T010306Z-4d663dda`.
+- Commit do benchmark: `10dfcc54ad02dcfcb358b0ba4a0fef8c919a6d17`.
+- Avaliações planejadas: 12.
+- Avaliações operacionalmente válidas: 12.
+- Cobertura reportada dos casos piloto: 100% em ambos os instrumentos.
+- Alertas associados aos CWEs-alvo: 9.
+- Alertas excluídos por não corresponderem ao CWE-alvo: 3.
+- Comandos executados com código de saída zero: 11.
+- Tempo total de execução: aproximadamente 9 minutos e 31 segundos.
+
+A análise de sensibilidade do CodeQL produziu alterações em duas classificações quando desconsiderados os alertas de precisão medium.
+
+A auditoria dos artefatos normalizados e dos metadados não identificou inconsistências operacionais. Nenhuma alteração nos instrumentos ou nos critérios de classificação foi considerada necessária.
+
+Os resultados piloto não integrarão as métricas definitivas da pesquisa. Os resultados brutos do benchmark completo foram preservados, restringindo-se a inspeção aos casos piloto nesta etapa.
+
+### 13. Execução e validação do piloto LLM
+
+- Identificador da execução: `20261130T011702689114Z`.
+- Consultas planejadas: 36.
+- Consultas realizadas: 36.
+- Respostas válidas: 36.
+- Respostas inconclusivas: 0.
+- Contaminações observadas: 0.
+- Falhas operacionais: 0.
+- Sessões duplicadas: 0.
+- Concordância entre repetições: 100%.
+- Concordância entre modelos: 100%.
+- Tempo total: aproximadamente 9 minutos e 4 segundos.
+
+A auditoria dos artefatos confirmou a integridade dos prompts, a reprodução da ordem experimental, a correspondência dos dados transmitidos aos CLIs e a consistência entre os eventos brutos e as classificações normalizadas.
+
+Os critérios operacionais de aceitação do experimento piloto foram atendidos, considerando as limitações previamente documentadas.
+
+O piloto foi encerrado com 48 avaliações operacionalmente válidas, sendo 12 avaliações SAST e 36 consultas LLM. Nenhuma repetição adicional foi necessária.
+
+Os resultados do piloto serão excluídos das métricas definitivas. Não serão realizadas alterações nos prompts, no dataset ou nos critérios de classificação em função das classificações observadas.
